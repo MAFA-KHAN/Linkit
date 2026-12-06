@@ -1,0 +1,19 @@
+{
+  "workload_id": "failure",
+  "random_seed": 18001,
+  "scenarios": [
+    "client_disconnect_mid_transmission",
+    "client_disconnect_with_pending_messages",
+    "malformed_protocol_input",
+    "oversized_message",
+    "duplicate_username",
+    "maximum_client_limit",
+    "logger_child_termination",
+    "sigint_under_load",
+    "shutdown_with_queued_messages",
+    "invalid_configuration",
+    "missing_model_file",
+    "missing_label_file",
+    "invalid_label_file"
+  ]
+}

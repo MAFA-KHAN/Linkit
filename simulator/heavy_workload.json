@@ -1,0 +1,15 @@
+{
+  "workload_id": "heavy",
+  "random_seed": 15001,
+  "duration_sec": 8.0,
+  "rate_scale": 1.5,
+  "public_prob": 0.72,
+  "client_counts": {
+    "honest_normal": 30,
+    "honest_bursty": 8,
+    "abusive_flooder": 5,
+    "abusive_duplicate_spammer": 5,
+    "abusive_slow_spammer": 4
+  },
+  "description": "Calibrated 52-client heavy workload exceeding 2000 recipient-deliveries/sec at SERVICE_COST_US=2000 while remaining processable at SERVICE_COST_US=0."
+}

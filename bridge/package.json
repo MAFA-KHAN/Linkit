@@ -1,0 +1,12 @@
+{
+  "name": "linkit-bridge",
+  "version": "1.0.0",
+  "description": "WebSocket-to-TCP chat proxy and read-only server status API for LINKIT",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

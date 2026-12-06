@@ -1,0 +1,15 @@
+{
+  "workload_id": "normal",
+  "random_seed": 12001,
+  "duration_sec": 6.0,
+  "rate_scale": 1.0,
+  "public_prob": 0.65,
+  "client_counts": {
+    "honest_normal": 8,
+    "honest_bursty": 3,
+    "abusive_flooder": 1,
+    "abusive_duplicate_spammer": 1,
+    "abusive_slow_spammer": 1
+  },
+  "description": "Calibrated normal workload below 2000 recipient-deliveries/sec modeled capacity."
+}

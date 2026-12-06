@@ -1,0 +1,6 @@
+Maham,honest
+Zainab,honest
+BurstyUser01,honest
+Flooder01,abusive
+SlowSpammer01,abusive
+DuplicateSpammer01,abusive

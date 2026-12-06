@@ -1,0 +1,55 @@
+{
+  "model_type": "LogisticRegression",
+  "preprocessing": "StandardScaler",
+  "num_features": 6,
+  "feature_names": [
+    "messages_1s",
+    "messages_5s",
+    "mean_interarrival",
+    "variance_interarrival",
+    "duplicate_ratio",
+    "mean_message_length"
+  ],
+  "classes": [
+    0,
+    1
+  ],
+  "positive_class": "abusive",
+  "scaler_mean": [
+    2.3803576497303434,
+    8.189043428895827,
+    1.0449627991302202,
+    0.031544353070260725,
+    0.3588668988626513,
+    45.260492614482374
+  ],
+  "scaler_scale": [
+    1.5419501302538623,
+    7.395560978741169,
+    1.1090311398950496,
+    0.12136514678553727,
+    0.38800246050353215,
+    17.699084702145104
+  ],
+  "coefficients": [
+    2.0123597641406286,
+    1.8548898192914498,
+    -3.250601286695179,
+    -0.7650393107232706,
+    4.9561816128189236,
+    -0.06913574546682635
+  ],
+  "intercept": 2.8676865729887244,
+  "cold_start_prob": 0.0311189908507575,
+  "cold_start_weight": 0.975104807319394,
+  "train_seeds": [
+    1001,
+    1002,
+    1003,
+    1004,
+    1005,
+    1006
+  ],
+  "train_samples": 3523,
+  "train_accuracy": 0.9795628725518024
+}

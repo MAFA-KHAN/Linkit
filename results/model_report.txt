@@ -1,0 +1,30 @@
+=== LINKIT AI Classifier Evaluation Report ===
+Training seeds       : [1001, 1002, 1003, 1004, 1005, 1006]
+Evaluation seeds     : [9001, 9002, 9003]
+Training samples     : 3523
+Evaluation samples   : 1763
+
+Accuracy             : 0.9801
+Precision (abusive)  : 1.0000
+Recall (abusive)     : 0.9650
+F1 Score (abusive)   : 0.9822
+ROC-AUC              : 0.9950
+
+Confusion Matrix (rows=true [honest, abusive], cols=pred):
+  TN=762  FP=0
+  FN=35  TP=966
+
+Honest normal FP rate: 0.0000
+Honest bursty FP rate: 0.0000
+Cold-start prob (p0) : 0.031119 (weight=0.975105)
+
+Detailed Classification Report:
+              precision    recall  f1-score   support
+
+      honest     0.9561    1.0000    0.9775       762
+     abusive     1.0000    0.9650    0.9822      1001
+
+    accuracy                         0.9801      1763
+   macro avg     0.9780    0.9825    0.9799      1763
+weighted avg     0.9810    0.9801    0.9802      1763
+

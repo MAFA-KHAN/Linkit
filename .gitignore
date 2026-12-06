@@ -1,0 +1,28 @@
+# Build artifacts
+build/*
+!build/.gitkeep
+
+# Logs
+logs/*.log
+logs/live_status.json
+
+# Python virtual environment and cache
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Results (keep directory structure, ignore generated outputs if needed)
+*.o
+*.out
+
+# Editor files
+.vscode/
+*.swp
+*.swo
+*~
+
+# Node (optional Phase 7)
+bridge/node_modules/
+frontend/node_modules/
+frontend/dist/
