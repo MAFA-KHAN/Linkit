@@ -1,221 +1,129 @@
-# LINKIT — Multi-Client Chat Server with AI-Driven Fair Scheduling Under Load
+![LINKIT — Intelligent Messaging & Fair Scheduling](assets/linkit-banner.jpg)
 
-**Course:** CS325L — Operating Systems Lab  
-**University:** Air University Islamabad (Department of Faculty of Computing & AI)  
-**Program:** BS Artificial Intelligence — Semester 5, Section A (Fall 2026)  
-**Instructor:** Ms. Amna Sarwar  
+# LINKIT
 
-## Team Members
+**A multi-client TCP messaging engine in C with pluggable application-level schedulers and in-process AI traffic classification.**
 
-| Name | Registration Number | Responsibility |
+LINKIT is built on POSIX sockets, `pthreads`, bounded per-client and global queues, a dedicated `fork()`/`pipe()` logging child process, and Weighted Deficit Round Robin (WDRR) scheduling driven by a lightweight Logistic Regression behavioral classifier. Under heavy or abusive message floods, LINKIT dynamically throttles spam clients while preserving low latency and high throughput for well-behaved clients.
+
+---
+
+## Core Architecture
+
+- **Concurrency & Isolation:** Dedicated accept loop, per-client reader threads, a fixed 4-worker delivery pool (`WORKER_THREADS=4`), an asynchronous `fork()`/`pipe()`/`waitpid()` disk logger, a background status monitor, and an interactive admin console.
+- **Queueing & Backpressure:** Bounded per-client queues (`20` messages) inside a capped global queue (`500` messages) protect memory and enforce lock-free socket `send()` execution outside shared mutexes.
+- **In-Process AI Inference:** Extracts rolling behavioral features in C (`server/features.c`) with exact floating-point parity (`< 1e-10` delta) against the Python `scikit-learn` training pipeline (`ai/feature_spec.py`), mapping abuse probability `P(abusive)` to continuous WDRR weights in `[0.2, 1.0]`.
+- **Pluggable Policies:** Supports five application-level delivery policies switchable via CLI, config (`config/server.conf`), or runtime admin commands:
+
+| Policy | Mechanism | Behavior Under Load |
 |---|---|---|
-| Maham Fatima | 241408 | Team Lead — AI, simulation, evaluation and integration |
-| Zainab Abbas | 241394 | Server, networking, concurrency and core OS implementation |
+| `FCFS` | Single global FIFO queue | Baseline ordering; vulnerable to flood head-of-line blocking |
+| `RR` | Round Robin across active client queues | Equal per-client turn allocation regardless of traffic behavior |
+| `TOKEN_BUCKET` | Per-client token bucket rate limiter | Enforces static burst (`10`) and refill (`2/s`) limits |
+| `ORACLE` | WDRR with ground-truth label weights | Upper-bound reference fairness using `simulator/labels.txt` |
+| `AI_FAIR` | WDRR with live Logistic Regression weights | Dynamically penalizes abusive senders while protecting honest clients |
 
 ---
 
-## Project Description
+## Quick Start
 
-LINKIT is a multi-client TCP chat server written in C using POSIX sockets, pthreads, mutexes, condition variables, `fork()`, pipes, and signals. It schedules application-level chat messages across five policies (**FCFS**, **Round Robin**, **Token Bucket**, **Oracle**, and **AI-Fair**) and investigates whether a Python-trained Logistic Regression classifier integrated into Weighted Deficit Round Robin (WDRR) can reduce the service share of abusive/spam-like traffic while maintaining service for honest clients under load.
-
-> **Important Scope Note:** LINKIT schedules application-level chat message delivery in user space. It does **not** modify or replace the Linux kernel CPU scheduler.
-
----
-
-## Current Build Status (Phases 1–6 Complete — Mandatory System Finished)
-
-All mandatory C server, operating systems, AI integration, testing, calibration, paired experiment, and documentation phases (Phases 1–6) are complete and verified:
-- Full multi-client C TCP chat server & CLI client (`build/linkit_server`, `build/linkit_client`)
-- Bounded per-client queues (`20`), global queue limit (`500`), fixed 4-worker pool, monitor thread, `fork()`+`pipe()`+`waitpid()` logger, signals & graceful shutdown
-- Five scheduling policies: **FCFS**, **Round Robin**, **Token Bucket**, **Oracle**, and **AI-Fair** (Oracle & AI-Fair share one WDRR mechanism)
-- Python-trained Logistic Regression (`ai/train_model.py`, `ai/export_model.py`) with verified Python/C feature & prediction parity (`< 1e-10`)
-- Calibrated workloads (`normal`, `heavy`, `failure`), 50-run main paired comparison (`results/metrics.csv`), 60-run heavy-only service-cost sweep (`results/cost_sweep_metrics.csv`), and Matplotlib graphs (`results/graphs/`)
-- Complete documentation (`docs/architecture.md`, `docs/protocol.md`, `docs/feature_specification.md`, `docs/testing.md`, `docs/user_guide.md`, `docs/report_outline.md`)
-
----
-
-## Build Instructions (Ubuntu 22.04+ / Linux)
+### 1. Build Server & CLI Client (Linux / WSL)
 
 ```bash
 make clean
 make
 ```
 
-This builds:
-- `build/linkit_server`
-- `build/linkit_client`
+Outputs `build/linkit_server` and `build/linkit_client`.
 
----
-
-## Run Instructions (Phase 1)
-
-### 1. Start the Server
-
-From the `LINKIT` project root:
+### 2. Start the Server
 
 ```bash
+# Default configuration (config/server.conf)
 ./build/linkit_server
+
+# Run with AI-Fair scheduling
+./build/linkit_server --policy AI_FAIR --model ai/model_metadata.json
+
+# Run with Oracle ground-truth labels and CSV metrics export
+./build/linkit_server --policy ORACLE --labels simulator/labels.txt --metrics-out results/run.csv
 ```
 
-With ground-truth labels and Oracle policy:
+<details>
+<summary>Server CLI Options</summary>
+
+- `--config <path>` — Path to server config file (default `config/server.conf`)
+- `--port <port>` — TCP listening port (default `8080`)
+- `--policy <FCFS|RR|TOKEN_BUCKET|ORACLE|AI_FAIR>` — Active scheduling policy
+- `--labels <path>` — Ground-truth label mapping (`username,honest|abusive`)
+- `--model <path|none>` — Path to exported model metadata JSON (`ai/model_metadata.json`)
+- `--service-cost <us>` — Modeled per-delivery work in microseconds (`0` disables artificial delay)
+- `--metrics-out <csv>` — Write per-message latency and service metrics on clean shutdown
+
+</details>
+
+### 3. Connect CLI Clients
+
 ```bash
-./build/linkit_server --labels simulator/labels.txt --policy ORACLE
+./build/linkit_client --host 127.0.0.1 --port 8080 --username alice
 ```
 
-With AI-Fair (uses `ai/model_metadata.json`):
-```bash
-./build/linkit_server --policy AI_FAIR --labels simulator/labels.txt
-```
-
-Optional flags:
-```bash
-./build/linkit_server --config config/server.conf --port 8080 --model ai/model_metadata.json --service-cost 2000 --metrics-out results/run.csv
-```
-
-### AI Training Pipeline
-```bash
-bash scripts/train_ai.sh
-```
-
-### 2. Start CLI Clients (in separate terminals)
-
-```bash
-./build/linkit_client --host 127.0.0.1 --port 8080
-```
-
-Or supply username directly:
-```bash
-./build/linkit_client --username Maham
-```
-
-### CLI Commands
-
-- `/all <message>` — Send a public message to all connected users
-- `/msg <username> <message>` — Send a private message to a specific user
-- `/users` — List online users
-- `/quit` — Disconnect cleanly
-- `/help` — Show help
+Supported commands: `/all <message>`, `/msg <user> <message>`, `/users`, `/help`, `/quit`.
 
 ---
 
-### Run Tests
+## Web Dashboard & Live Chat UI
+
+Keep `./build/linkit_server` running, then launch the WebSocket bridge (`:8090`) and React frontend (`:5173`):
 
 ```bash
-bash tests/run_tests.sh
-```
-
-### Run Experiments
-```bash
-bash scripts/run_experiments.sh --main
-bash scripts/run_experiments.sh --cost-sweep
-bash scripts/run_experiments.sh --failures
-```
-
-### Run Optional Web Dashboard & Chat UI (Phase 7)
-
-Keep `./build/linkit_server` running, then start the separate bridge and React frontend:
-
-```bash
-# Terminal A (Bridge)
+# Terminal 1: WebSocket-to-TCP bridge & status API
 cd bridge && npm install && node server.js
 
-# Terminal B (Frontend)
+# Terminal 2: React dashboard & live chat client
 cd frontend && npm install && npm run dev
 ```
 
 Open `http://localhost:5173` in your browser.
 
-## Directory Overview
+---
 
-```text
-LINKIT/
-├── Makefile
-├── README.md
-├── .gitignore
-├── config/server.conf
-├── docs/
-│   ├── architecture.md
-│   ├── feature_specification.md
-│   ├── protocol.md
-│   ├── report_outline.md
-│   ├── testing.md
-│   └── user_guide.md
-├── include/            # C headers (common, server, client, queue, worker, scheduler, rate_limiter, monitor, features, ai_predictor, metrics, logger, protocol, admin)
-├── server/             # C server & OS modules
-├── client/             # C CLI chat client
-├── ai/                 # Feature spec, dataset gen, train/eval/export, model_weights.h, model_metadata.json
-├── simulator/          # Traffic generator, replay.py, workloads, labels.txt
-├── tests/              # C & Python test suites + single runner tests/run_tests.sh
-├── scripts/            # setup_ubuntu.sh, train_ai.sh, start_server.sh, run_experiments.sh, run_all.sh
-├── results/            # metrics.csv, cost_sweep_metrics.csv, model_report.txt, calibration_report.txt, graphs/
-├── bridge/             # OPTIONAL Phase 7: WebSocket-to-TCP chat proxy + read-only status API
-├── frontend/           # OPTIONAL Phase 7: React 18 + Vite + Recharts UI (Powered by Mafa)
-├── build/
-└── logs/
+## AI Pipeline, Tests & Benchmarks
+
+```bash
+# Re-train and export Logistic Regression weights (JSON + C header)
+bash scripts/train_ai.sh
+
+# Run full C unit suite, feature/prediction parity checks, stress & failure tests
+bash tests/run_tests.sh
+
+# Run paired policy benchmarks & service-cost sweeps
+bash scripts/run_experiments.sh --main
+bash scripts/run_experiments.sh --cost-sweep
+bash scripts/run_experiments.sh --failures
 ```
 
 ---
 
-## Mandatory Acceptance Checklist
+## Repository Structure
 
-### Core chat server
-- [x] C TCP server compiles and runs.
-- [x] Multiple clients can connect.
-- [x] Public messaging works.
-- [x] Private messaging works.
-- [x] Online-user list works.
-- [x] CLI client works.
-- [x] Client validation works.
-- [x] Disconnect and reconnect work.
+```text
+Linkit/
+├── Makefile
+├── config/          # Default server configuration (server.conf)
+├── include/         # Core C headers (server, queue, scheduler, features, protocol)
+├── server/          # C11 TCP engine, worker pool, logger, WDRR schedulers & AI predictor
+├── client/          # C CLI chat client
+├── ai/              # Feature spec, dataset generator, training/eval & exported weights
+├── simulator/       # Deterministic traffic generator, replay tool & workload configs
+├── tests/           # C unit tests, Python parity tests, stress & failure suites
+├── scripts/         # Setup, training, server startup & benchmark runners
+├── bridge/          # Node.js WebSocket-to-TCP proxy & live metrics REST API
+├── frontend/        # React 18 + Vite + Recharts dashboard and chat client
+├── docs/            # Architecture, protocol, feature spec & testing documentation
+└── results/         # Benchmark CSVs, calibration reports & evaluation plots
+```
 
-### Operating systems concepts (Phase 3)
-- [x] Reader threads work.
-- [x] Fixed worker pool works.
-- [x] Per-client queues work.
-- [x] Global queue limit works.
-- [x] Mutex protection is implemented.
-- [x] Condition variables are implemented.
-- [x] Logger child process uses `fork()`.
-- [x] Parent-child communication uses a pipe.
-- [x] Child cleanup uses `waitpid()`.
-- [x] Signal handling works (`SIGINT`, `SIGPIPE`).
-- [x] Graceful shutdown works.
-- [x] Memory cleanup is verified (Valgrind & Helgrind: 0 leaks, 0 errors).
+---
 
-### Queue, capacity & scheduling (Phase 4)
-- [x] Per-client capacity is enforced.
-- [x] Global capacity is enforced.
-- [x] Drops are counted correctly.
-- [x] Modeled service cost works (`SERVICE_COST_US`, including `0` control).
-- [x] Locks are not held during modeled delays or slow sends.
-- [x] FCFS works.
-- [x] Round Robin works.
-- [x] Token Bucket works.
-- [x] Oracle works with valid labels.
-- [x] AI-Fair weight interface and WDRR work (model integration in Phase 5).
-- [x] Oracle and AI-Fair share the same WDRR mechanism.
-### AI (Phase 5)
-- [x] Feature specification is documented (`docs/feature_specification.md`).
-- [x] Python features work (`ai/feature_spec.py`).
-- [x] C features work (`server/features.c`).
-- [x] Feature order is identical.
-- [x] Preprocessing is identical (`StandardScaler`).
-- [x] Python/C feature parity passes.
-- [x] Python/C prediction parity passes.
-- [x] Dataset generation reuses the shared traffic generator.
-- [x] Model training works (`ai/train_model.py`).
-- [x] Evaluation uses separate traces (`results/model_report.txt`).
-- [x] Model export works (`ai/model_metadata.json`, `ai/model_weights.h`).
-- [x] AI predictions affect actual scheduling (`AI_FAIR` via WDRR).
-- [x] New-client cold-start behavior works (`tests/test_cold_start.c`).
-
-### Metrics, Experiments & Quality (Phase 6)
-- [x] Server-side latency, queue wait, throughput, abusive share, and paired false-throttling metrics work.
-- [x] Training, evaluation, normal, heavy, and failure seeds are strictly separated (`tests/test_experiment_seeds.py`).
-- [x] Normal & heavy workloads are calibrated (`results/calibration_report.txt`).
-- [x] 50-run main comparison (`results/metrics.csv`) & 60-run heavy cost sweep (`results/cost_sweep_metrics.csv`) completed.
-- [x] Matplotlib graphs generated in `results/graphs/`.
-- [x] All 13 stages of `tests/run_tests.sh` (including failure & 52-client stress tests) pass.
-- [x] Documentation and final report (`docs/architecture.md`, `docs/testing.md`, `docs/user_guide.md`, `docs/report_outline.md`) complete.
-
-*(Remaining sections—Scheduling, AI, Metrics, Experiments, Quality—will be checked off as Phases 2–6 are implemented and tested.)* powered by MAFA 
+Powered by MAFA
