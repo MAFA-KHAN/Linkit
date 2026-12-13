@@ -4,15 +4,15 @@ Theoretical idealized capacity at SERVICE_COST_US=2000: 4 * (1 / 0.002) = 2000.0
 
 --- Normal Workload (seed=12001) ---
   Clients                         : 14
-  Total logical messages          : 99
-  Offered delivery work / sec     : 184.50 recipient-ops/sec
-  Measured (FCFS, cost=2000us)    : throughput=16.2592 msgs/s, peak_queue=2, dropped=0, mean_wait=0.2364ms, p95_lat=37.633ms
+  Total logical messages          : 70
+  Offered delivery work / sec     : 127.67 recipient-ops/sec
+  Measured (FCFS, cost=2000us)    : throughput=11.5833 msgs/s, peak_queue=1, dropped=0, mean_wait=0.3019ms, p95_lat=33.4964ms
 
 --- Heavy Workload (seed=15001, identical trace across cost=0 vs cost=2000) ---
   Clients                         : 52
-  Total logical messages          : 761
-  Offered delivery work / sec     : 4101.38 recipient-ops/sec
-  Zero-cost control (cost=0us)    : throughput=94.0967 msgs/s, peak_queue=4, dropped=0, mean_wait=0.5495ms, p95_lat=14.6835ms
-  Default-cost (cost=2000us)      : throughput=35.1183 msgs/s, peak_queue=307, dropped=172, mean_wait=4684.4427ms, p95_lat=8352.8909ms
+  Total logical messages          : 548
+  Offered delivery work / sec     : 2899.75 recipient-ops/sec
+  Zero-cost control (cost=0us)    : throughput=67.9761 msgs/s, peak_queue=2, dropped=0, mean_wait=0.5284ms, p95_lat=17.4874ms
+  Default-cost (cost=2000us)      : throughput=35.8905 msgs/s, peak_queue=248, dropped=13, mean_wait=3508.3363ms, p95_lat=6675.3548ms
 
 Note: SERVICE_COST_US is a modeled application-level delivery delay, not real Internet latency.
