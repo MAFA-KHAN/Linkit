@@ -126,4 +126,4 @@ Linkit/
 
 ---
 
-Powered by MAFA
+<p align="center"><strong>Powered by MAFA</strong></p>
